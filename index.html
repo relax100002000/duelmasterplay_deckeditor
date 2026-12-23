@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+	<head>
+		<meta charset="UTF-8" />
+		<!-- ==== Force-reload local JS / CSS / HTML on every visit (no browser cache) ==== -->
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+		<meta http-equiv="Pragma" content="no-cache" />
+		<meta http-equiv="Expires" content="0" />
+		<meta name="referrer" content="no-referrer" />
+		<script>
+			(function(){
+				var v = '?v=' + Date.now();
+				document.write('<script src="js/card_info.js' + v + '"><\/script>');
+				document.write('<script src="js/tw_text.js' + v + '"><\/script>');
+				document.write('<script src="js/common.js' + v + '"><\/script>');
+				document.write('<script src="js/function.js' + v + '"><\/script>');
+			})();
+		</script>
+		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+		<title>DUEL MASTERS PLAY'S Deck Builder</title>
+	</head>
+	<style>
+		input[type=checkbox], input[type=radio] { height: 18px; width: 18px; }
+		img {
+			border-style: solid;
+			border-width: 1px;
+			border-radius: 8px;
+		}
+		* { font-size: 16px; font-family: sans-serif; }
+		input[type="file"] {
+			position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+			overflow: hidden; clip: rect(0,0,0,0); border: 0;
+		}
+		button, .custom-file-upload {
+			height: 50px;
+			background-color: white;
+			color: black;
+			text-align: center;
+			text-decoration: none;
+			display: inline-block;
+			font-size: 16px;
+			margin: 4px 2px;
+			border-style: solid;
+			border-width: 1px;
+			border-radius: 10px;
+			cursor: pointer;
+		}
+		canvas { width: 205px !important; height: 205px !important; }
+		button.small-btn { height: 26px; padding: 0 10px; font-size: 14px; line-height: 24px; border-radius: 6px; margin: 2px; vertical-align: middle; }
+		span, input[type='checkbox'] { user-select: none; cursor: pointer; }
+		span { display: inline-block; vertical-align: middle; line-height: normal; margin-top: -10px; }
+		textarea { width: 80%; height: 60%; }
+
+		.zone-title { font-weight: bold; cursor: default; margin-top: 0px; }
+		.zone-count { cursor: default; margin-top: 0px; color: #666; }
+		.zone-count.ok { color: #2e7d32; }
+		.deck-slot { cursor: pointer; margin-right: 1px; margin-bottom: 1px; }
+
+		#window-container, #window-container-list, #window-container-code, #window-container-comment {
+			display: none;
+			position: fixed;
+			left: 0; top: 0;
+			width: 100%; height: 100%;
+			background-color: rgba(0,0,0,0.5);
+			z-index: 2000;
+		}
+		#window-pop {
+			background: white;
+			margin: 20px;
+			overflow: auto;
+			border-radius: 20px;
+			max-height: calc(100% - 40px);
+		}
+		#window-pop-list {
+			background: white;
+			margin: 50px 15%;
+			overflow: auto;
+			border-radius: 20px;
+			max-height: calc(100% - 100px);
+		}
+		#window-pop-code, #window-pop-comment {
+			background: white;
+			margin: 50px 30%;
+			overflow: auto;
+			border-radius: 20px;
+			max-height: calc(100% - 100px);
+		}
+		.window-content { margin: 30px; }
+		.view-row { margin-bottom: 14px; }
+		.view-row img { margin: 2px; border-radius: 10px; }
+		.view-title { font-weight: bold; margin: 6px 0; display: block; }
+
+		img.restricted { outline: 3px dashed #ff9800; outline-offset: -3px; }
+		img.illegal { outline: 3px dashed #ab47bc; outline-offset: -3px; opacity: 0.6; }
+		#deckWarn { color: #c62828; font-size: 14px; line-height: 1.5; }
+		#deckInfo { font-size: 14px; line-height: 1.7; }
+		.rel-thumb { height: 84px; margin: 2px 4px 2px 0; border-radius: 4px; cursor: zoom-in; vertical-align: top; }
+		#big_pic { object-fit: contain; }
+		.sub-note { color: #888; font-size: 12px; margin-top: 0; }
+		#filterBox select { max-width: 215px; }
+		#filterBox .frow { margin-bottom: 12px; }
+		.tk { display: inline-block; font-style: normal; font-size: 13px; line-height: 19px; color: #fff !important; background: #b8651b; border-radius: 4px; padding: 0 6px; }
+
+		/* === Dark Mode Toggle Button === */
+		#darkModeToggle {
+			cursor: pointer;
+			background: transparent;
+			border: 1px solid #888;
+			border-radius: 6px;
+			padding: 2px 10px;
+			height: 24px;
+			line-height: 18px;
+			font-size: 14px;
+			margin-left: 8px;
+			user-select: none;
+			vertical-align: middle;
+		}
+		#darkModeToggle:hover { background: rgba(0,0,0,0.08); }
+
+		/* === big_pic lock indicator (when ALT is held) === */
+		body.bigpic-locked #cardinformation {
+			outline: 3px solid #ffb300;
+			outline-offset: 2px;
+			box-shadow: 0 0 16px rgba(255, 179, 0, 0.65);
+		}
+		body.bigpic-locked #cardinformation::before {
+			content: "🔒 LOCKED — release ALT to unlock";
+			position: absolute;
+			top: -28px; left: 0;
+			background: #ffb300;
+			color: #000;
+			font-weight: 700;
+			font-size: 12px;
+			padding: 3px 8px;
+			border-radius: 4px;
+			z-index: 1000;
+			pointer-events: none;
+			white-space: nowrap;
+		}
+		#bigPicHint {
+			display: inline-block;
+			font-size: 11px;
+			color: #555;
+			background: #fff8e1;
+			border: 1px solid #ffd54f;
+			border-radius: 4px;
+			padding: 2px 6px;
+			margin: 4px 0 4px 8px;
+			vertical-align: middle;
+			user-select: none;
+		}
+		.alt-lock-tip {
+			display: inline-block;
+			font-size: 12px;
+			color: #b26a00;
+			background: #fff8e1;
+			border: 1px dashed #ffb300;
+			border-radius: 4px;
+			padding: 1px 6px;
+			margin: 0 6px;
+			vertical-align: middle;
+		}
+		#infoTable td { padding: 3px 5px; vertical-align: top; }
+		#infoTable .label { width: 95px; white-space: nowrap; }
+		.color-chip {
+			display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+			margin: 0 4px 0 0; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.3);
+		}
+
+		/* === Dark Mode Theme === */
+		body.dark-mode { background-color: #1a1a1a; color: #e6e6e6; }
+		body.dark-mode, body.dark-mode * { color: #e6e6e6; }
+		body.dark-mode a { color: #4da3ff; }
+		body.dark-mode a:visited { color: #b48bff; }
+		body.dark-mode button, body.dark-mode .custom-file-upload {
+			background-color: #2f2f2f; color: #e6e6e6; border-color: #555;
+		}
+		body.dark-mode button:hover, body.dark-mode .custom-file-upload:hover { background-color: #3d3d3d; }
+		body.dark-mode select, body.dark-mode input[type="text"], body.dark-mode input[type="number"], body.dark-mode textarea {
+			background-color: #2a2a2a; color: #e6e6e6; border: 1px solid #555;
+		}
+		body.dark-mode #window-pop, body.dark-mode #window-pop-list,
+		body.dark-mode #window-pop-code, body.dark-mode #window-pop-comment {
+			background: #242424; color: #e6e6e6;
+		}
+		body.dark-mode #cardinformation { background-color: #242424 !important; border-color: #555 !important; }
+		body.dark-mode #cardinformation table, body.dark-mode #cardinformation td { border-color: #555 !important; }
+		body.dark-mode img { border-color: #555; }
+		body.dark-mode #bigPicHint, body.dark-mode .alt-lock-tip { color: #ffd54f; background: #3a2e00; border-color: #c79100; }
+		body.dark-mode #deckWarn { color: #ff8a80; }
+		body.dark-mode .zone-count.ok { color: #81c784; }
+		body.dark-mode .zone-count { color: #aaa; }
+	</style>
+	<body>
+		<script>
+			// === Dark Mode: 早期套用,避免畫面閃爍 ===
+			try {
+				var saved = localStorage.getItem('dmps_dark_mode');
+				var wantDark = false;
+				if (saved === '1') wantDark = true;
+				else if (saved === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) wantDark = true;
+				if (wantDark) document.body.classList.add('dark-mode');
+			} catch(e) {}
+		</script>
+
+		<div id='cardinformation' style='border: solid; border-width: 2px; position: absolute; z-index: 999; background-color: white; visibility: hidden; margin: 150px 0px 0px 40px;'>
+			<span id="bigPicHint" title="Hold ALT to keep this preview open and frozen on the current card.">💡 Hold <b>ALT</b> to lock this preview · release to unlock<br>🖼 Click the card = other printings of the card · from the deck: change that card's art<br>🖼 ALT+click a card in the deck = change the art of that card</span>
+			<img id="cross" width="30px" height="30px" style='border-style: none; float: right; margin: 4px 6px 0 0; cursor: pointer;' src="img/cancel_icon.png" onclick="if(!window.bigPicLocked) $('#cardinformation').css('visibility', 'hidden');" onmouseover="if(!window.bigPicLocked) $('#cardinformation').css('visibility', 'hidden');">
+			<table>
+				<tr>
+					<td style="vertical-align: top;">
+						<img width="358px" height="500px" id="big_pic" style="border-radius: 18px;" alt="" src="img/empty.jpg" onclick="onBigPicClick(this)">
+					</td>
+					<td style="vertical-align: top;">
+						<table id="infoTable" width="380px" border="1" style="border: solid; border-width: 1px; border-collapse: collapse;"></table>
+					</td>
+				</tr>
+			</table>
+		</div>
+
+		<span style="position: absolute; top: 8px; left: 8px; cursor: default;">
+			<button id="darkModeToggle" type="button" onclick="toggleDarkMode()" title="切換黑暗模式">🌙 Dark</button>
+			<span class="alt-lock-tip" title="Hold ALT to lock the card preview window. Then click the preview to list every printing of that card; ALT+click a card in the deck to change its art.">🔒 Hold <b>ALT</b> = lock card preview</span>
+			※Right-click in the deck can add existing card.
+			<br>Deck List
+			<select id="selectDeck" onchange="selectDeck();">
+				<option value="">--Select Deck--</option>
+			</select>
+			<button class="small-btn" onclick="hideInfo(); openCodeWindow();">Add</button>
+			<button class="small-btn" onclick="hideInfo(); deletedecklist();">Delete</button>
+			&emsp;環境
+			<select id="selectFormat" onchange="setFormat(this.value);">
+				<option value="new">New Division</option>
+				<option value="all">All Division</option>
+			</select>
+		</span>
+
+		<table width="1850px" style="margin-top: 56px;">
+			<tr>
+				<td style="vertical-align: bottom; width: 950px;">
+					<table>
+						<tr>
+							<td style="vertical-align: top; width: 170px;"><div class="zone-title">牌組資訊</div><div id="deckInfo"></div></td>
+							<td><canvas id="costChart"></canvas></td>
+							<td><canvas id="civChart"></canvas></td>
+							<td><canvas id="typeChart"></canvas></td>
+						</tr>
+					</table>
+					<div id="deckWarn"></div>
+				</td>
+				<td style="vertical-align: top;">
+					<button onclick="hideInfo(); cleardeck();">Clear Deck</button>
+					<button onclick="hideInfo(); openWindow('view');">Deck View</button>
+					<button onclick="hideInfo(); openWindow('list');">Card List</button>
+					<button onclick="hideInfo(); openCommentManager();">Comment</button>
+					<button onclick="hideInfo(); openCodeWindow();">Deck Code</button>
+					<a href="search/index.html" title="卡片搜尋（手機 App）" style="margin: 0 10px 0 60px;">Card Search APP</a><button onclick="showVersion();">About</button>
+					<br><br>
+					<div id="filterBox">
+					<div class="frow" id="groupBox"></div>
+					<div class="frow">
+						文明&ensp;<span id="civBox" style="margin-top: 0;"></span>
+						<select id="selectCivMode" class="filter-select">
+							<option value="0">含任一所選文明</option>
+							<option value="only">只含所選文明</option>
+							<option value="mono">單色</option>
+							<option value="multi">多色</option>
+						</select>
+					</div>
+					<div class="frow">コスト&ensp;<span id="costBox" style="margin-top: 0;"></span></div>
+					<div class="frow">
+						<input type="checkbox" id="onlyUsable" checked><span onclick="clickSpan(this)">只顯示目前環境可用的卡 </span>&ensp;
+						<input type="checkbox" id="onlyTrigger"><span onclick="clickSpan(this)">只顯示 S・トリガー </span>
+					</div>
+					<div class="frow">
+						<select id="selectRace" class="filter-select"></select>
+						<select id="selectKeyword" class="filter-select"></select>
+						<select id="selectRarity" class="filter-select"></select>
+						<select id="selectProduct" class="filter-select"></select>
+					</div>
+					<div class="frow">
+						關鍵字 <input type="text" id="textsearch" size="56" placeholder="卡名 / 讀音 / 效果（日文・中文）/ 種族（空白 = AND，-字 = 排除，&quot;片語&quot;）">
+					</div>
+					</div>
+					<button onclick="search();">Search</button>&emsp;<button onclick="checkall();">Select All</button>&emsp;<button onclick="uncheckall();">Clear All</button>
+					&emsp;Sort
+					<select id="selectSort" onchange="search();">
+						<option value="0">發售順（新→舊）</option>
+						<option value="old">發售順（舊→新）</option>
+						<option value="cost">コスト順</option>
+						<option value="civ">文明→コスト順</option>
+						<option value="name">讀音順</option>
+						<option value="power">パワー 高→低</option>
+					</select>
+					<br><br>
+					Total: <span id="totalCard" style="cursor: default; margin-top: 0px;">0</span>
+				</td>
+			</tr>
+			<tr>
+				<td style="vertical-align: top;" oncontextmenu="return false;">
+					<span class="zone-title">主牌組 Main</span>
+					<span class="zone-count" id="mainCount"></span>&emsp;
+					<span class="zone-count" id="mainDetail"></span>
+					<div id="mainZone" style="margin-top: 4px;"></div>
+					<div style="margin-top: 12px;">
+						<span class="zone-title">超次元ゾーン（サイキック・ドラグハート）</span>
+						<span class="zone-count" id="subCount"></span>
+					</div>
+					<div id="subZone" style="margin-top: 4px;"></div>
+				</td>
+				<td style="vertical-align: top;">
+					Page: <input type="number" id="pageInput" min="1" style="width: 60px;" onchange="gotoPage(this.value)"> / <span style="cursor: default; margin-top: 0px;" id="pageMax"></span>
+					<table>
+						<tr>
+							<td rowspan="2">
+								<img id="larrow" style="cursor: pointer; border: none;" height="172px" src="img/larrow.png" onclick="changePage('back')">
+							</td>
+							<td style="height: 180px; vertical-align: bottom;" id="resultRow0"></td>
+							<td rowspan="2">
+								<img id="rarrow" style="cursor: pointer; border: none;" height="172px" src="img/rarrow.png" onclick="changePage('next')">
+							</td>
+						</tr>
+						<tr>
+							<td style="height: 180px; vertical-align: bottom;" id="resultRow1"></td>
+						</tr>
+					</table>
+					<div style="margin-top: 14px; font-size: 14px;">
+						卡片資料・卡圖: <a target="_blank" href="https://dmps.takaratomy.co.jp/card/">公式カードリスト</a>
+						&emsp;<a target="_blank" href="https://dmps.takaratomy.co.jp/news/32348">New Division・DP殿堂</a>
+						&emsp;中文: <a target="_blank" href="https://duelmasterscardsearchtaiwan.onrender.com/">簡易決鬥王卡牌效果搜尋器</a>
+						<div style="font-size: 12px; margin-top: 8px; max-width: 760px;">非官方、非營利的愛好者工具。卡圖由 DUEL MASTERS PLAY'S 官網直接顯示，著作權屬各權利人所有。</div>
+					</div>
+				</td>
+			</tr>
+		</table>
+
+		<div id="window-container-list">
+			<div id="window-pop-list">
+				<div id="decklist" class="window-content"></div>
+			</div>
+		</div>
+
+		<div id="window-container-code">
+			<div id="window-pop-code">
+				<div id="deckcode" style="text-align: center;" class="window-content">
+					Deck Title
+					<br><br>
+					<input style="width: 80%;" type="text" id="deckTitle" value="Simple Deck" maxlength="64">
+					<br><br>
+					Deck Code<br><span class="sub-note">也可貼上「張數 卡名」的文字牌表，或舊版的 Deck Code，再按 Load code</span>
+					<br><br>
+					<textarea style="height: 300px;" id="textCode" rows="4" cols="50"></textarea>
+					<div id="deckStr">&emsp;</div>
+					<br>
+					<div style="display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; max-width: 430px; margin: 0 auto;">
+						<button style="width: 200px; margin: 0;" onclick="downloadDeck();">Download Deck</button>
+						<label for="fileinput" class="custom-file-upload" style="width: 200px; height: 50px; box-sizing: border-box; padding: 0; margin: 0; display: inline-flex; align-items: center; justify-content: center;">Upload Deck</label>
+						<input style="display: none;" id="fileinput" type="file" accept=".csv,.txt"/>
+						<button style="width: 200px; margin: 0;" onclick="copyClipboard();">Copy to clipboard</button>
+						<button style="width: 200px; margin: 0;" onclick="loadFromCode();">Load code</button>
+						<button style="width: 410px; margin: 0;" onclick="addDecklist();">Add to deck list</button>
+						<button id="resetAllDecksBtn" style="width: 410px; margin: 0; background-color: #c0392b; color: #fff; border: 2px solid #962d22; font-weight: bold;" onclick="resetAllDecks();" title="Delete every saved deck (cannot be undone)">Reset all saved decks</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="window-container-comment">
+			<div id="window-pop-comment">
+				<div id="commentcode" style="text-align: center;" class="window-content">
+					Comment Profile (JSON)
+					<br><br>
+					<textarea style="height: 300px;" id="textCommentCode" rows="4" cols="50"></textarea>
+					<div id="commentStr">&emsp;</div>
+					<br>
+					<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 430px; margin: 0 auto;">
+						<button style="width: 200px; margin: 0;" onclick="downloadCommentBlob();">Download Comment</button>
+						<label for="commentFileinput" class="custom-file-upload" style="width: 200px; height: 50px; box-sizing: border-box; padding: 0; margin: 0; display: inline-flex; align-items: center; justify-content: center;">Upload Comment</label>
+						<input style="display: none;" id="commentFileinput" type="file" accept=".json,.txt"/>
+						<button style="width: 200px; margin: 0;" onclick="copyCommentClipboard();">Copy to clipboard</button>
+						<button style="width: 200px; margin: 0;" onclick="applyCommentText();">Apply JSON</button>
+						<button style="width: 410px; margin: 0; background-color: #c0392b; color: #fff; border: none;" onclick="resetAllComments();" title="Delete every saved comment (cannot be undone)">Reset all comments</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="window-container">
+			<div id="window-pop">
+				<div class="window-content" id="deckView"></div>
+			</div>
+		</div>
+	</body>
+</html>
