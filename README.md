@@ -52,6 +52,9 @@ node tools/build_card_info.js
 - `js/function.js`：`index.html` 專用；`search/app.js`：搜尋頁專用
 
 ## Release note
+20261224 v2.01
+1. search/：卡圖讀取失敗時自動重試（隔 1.5／4／8 秒，仍失敗則捲回畫面時再試），修正手機快速滑動時部分卡圖讀不出來
+
 20261223 v2.00
 1. 版面與操作改成和其他組牌器一致，取代原本的 `index.html` 與 `index_wixoss.html`。
 2. 新增 `search/index.html`：手機版卡片搜尋＋組牌。
