@@ -28,7 +28,7 @@ var CARDS = cardData.map(function(c, i){
 			race: raceList(c),
 			kw: splitList(c[KEYWORD]),
 			limit: c[CAP] == 1 ? ['殿堂（1 張）'] : c[CAP] > 4 ? ['張數不限'] : [],
-			rare: uniq(arts.map(function(a){ return a[2]; })),
+			rarity: uniq(arts.map(function(a){ return a[2]; })),
 			set: uniq(arts.map(function(a){ return a[1]; }))
 		},
 		cost: n0(c[COST]), power: n0(c[POWER]),
@@ -52,9 +52,27 @@ var FACETS = [
 	{key:'kw', label:'キーワード', values: byCount('kw'), scroll:true},
 	{key:'race', label:'種族', values: byCount('race'), scroll:true},
 	{key:'limit', label:'張數限制', values:['殿堂（1 張）', '張數不限']},
-	{key:'rare', label:'レアリティ', values:['C','UC','R','VR','SR','LEG','MAS','VIC','PS','KDL','MHZ','PEX']},
+	{key:'rarity', label:'稀有度', values: rarityValues()},
 	{key:'set', label:'收錄彈', values: SET_LIST.map(function(s){ return s[0]; }), scroll:true, labelOf:function(v){ return esc(setLabel(v)); }}
 ];
+/* ===== 稀有度（只在搜尋頁）：沒勾＝每張卡只顯示代表版本（同原本）；勾了＝搜尋結果改列出所選稀有度的各個版本（再錄／異圖各自一格） ===== */
+function rarityValues(){   // FACETS 建立時呼叫（在這段之前），所以順序表寫在函式裡
+	var RARITY_ORDER = ['C','UC','R','VR','SR','PS','VIC','MAS','LEG','KDL','PEX','MHZ'];
+	var seen = {}; CARDS.forEach(function(x){ x.v.rarity.forEach(function(v){ seen[v] = 1; }); });
+	return RARITY_ORDER.filter(function(v){ return seen[v]; }).concat(Object.keys(seen).filter(function(v){ return RARITY_ORDER.indexOf(v) == -1; }));
+}
+function expandRarity(out){
+	var sel = state.sel.rarity;
+	if(!sel || !sel.length) return out;
+	var res = [];
+	out.forEach(function(x){
+		ALT_ART[x.c[ID]].forEach(function(a){
+			if(sel.indexOf(a[2]) == -1) return;
+			res.push(a[0] == x.c[ID] ? x : Object.assign({}, x, {c: withArt(x.c, a[0]), variant: true}));
+		});
+	});
+	return res;
+}
 var MODE_HINT = {any:'任一：具有任一個所選項目即可。', all:'全部：所選項目都要有，可以多出其他項目。', exact:'完全一致：剛好就是所選項目，不能多也不能少。'};
 function facet(key){ return FACETS.filter(function(f){ return f.key == key; })[0]; }
 function visible(f){ return !f.show || f.show(); }
@@ -100,7 +118,7 @@ function fromURL(){
 var FIELD_ALIAS = {'名':'name','NAME':'name','N':'name','文':'text','TEXT':'text','O':'text','ID':'id','註':'memo','MEMO':'memo'};
 var KEY_ALIAS = {'COST':'cost','コスト':'cost','費用':'cost','POW':'power','POWER':'power','パワー':'power','力量':'power',
 	'T':'type','種類':'type','C':'civ','CIV':'civ','文明':'civ','R':'race','RACE':'race','種族':'race',
-	'K':'kw','KW':'kw','キーワード':'kw','RA':'rare','レア':'rare','S':'set','SET':'set','彈':'set','IS':'is'};
+	'K':'kw','KW':'kw','キーワード':'kw','RA':'rarity','レア':'rarity','稀有度':'rarity','S':'set','SET':'set','彈':'set','IS':'is'};
 function numCompare(op, v, n){
 	if(v == null || isNaN(v)) return false;
 	if(op == ':' || op == '=') return v == n;
@@ -120,7 +138,7 @@ function buildSyntax(key, op, val){
 	}
 	if(op != ':' && op != '=' && op != '!=') return null;
 	var test;
-	if(k == 'set' || k == 'rare') test = function(x){ return x.v[k].some(function(s){ return s == w; }); };
+	if(k == 'set' || k == 'rarity') test = function(x){ return x.v[k].some(function(s){ return s == w; }); };
 	else if(k == 'is'){
 		if(w == 'ND' || w == 'NEW') test = function(x){ return !!x.c[ND]; };
 		else if(w == 'RESTRICTED' || w == '殿堂') test = function(x){ return isRestricted(x.c); };
@@ -221,7 +239,7 @@ function compute(){
 			return r ? r * d : a.idx - b.idx;
 		});
 	}
-	return out;
+	return expandRarity(out);
 }
 
 /* ===== 畫面 ===== */
@@ -292,7 +310,7 @@ function run(keepScroll){
 	shown = 0;
 	el('grid').innerHTML = results.length ? '' : '<div class="empty">沒有符合條件的卡片</div>';
 	renderMore();
-	el('count').textContent = results.length + ' / ' + CARDS.length + ' 張';
+	el('count').textContent = results.length + ' / ' + CARDS.length + ' 張' + (state.sel.rarity.length ? '（所選稀有度的各版本）' : '');
 	el('count2').textContent = results.length;
 	el('sort').value = state.sort; el('dir').textContent = state.dir > 0 ? '↑' : '↓';
 	renderActive();
@@ -391,14 +409,15 @@ function showDetail(idx, card){
 		'<div class="navrow"><button class="btn" id="prevCard"' + (idx <= 0 ? ' disabled' : '') + '>‹ 上一張</button>' +
 		'<span class="note">' + (idx < 0 ? '不在搜尋結果中' : (idx + 1) + ' / ' + results.length) + '</span>' +
 		'<button class="btn" id="nextCard"' + (idx < 0 || idx >= results.length - 1 ? ' disabled' : '') + '>下一張 ›</button></div>' +
-		'<img class="detail-img" id="detailImg" src="' + esc(fullSrc(d, d[ID])) + '" alt="' + esc(d[ID]) + '">' +
-		altArtBlock(arts) +
+		'<img class="detail-img" id="detailImg" src="' + esc(fullSrc(d, deckCardId(d))) + '" alt="' + esc(d[ID]) + '">' +
+		altArtBlock(arts, deckCardId(d)) +
 		deckRowHtml() +
 		infoTable(d) +
 		'<div class="comment"><h3>註解（與 deckeditor 共用，可被關鍵字搜尋）</h3><textarea id="comment">' + esc(cm) + '</textarea>' +
 		'<button class="btn" id="saveComment">更新</button></div>';
 	el('detailBody').scrollTop = 0;
 	wireDetailDeck(d);
+	if(d[ART] && d[ART] != d[ID]) detailArt = d[ART];   // 稀有度模式的版本格：預設就是這個版本
 	wireAltArt(d, arts);
 	el('prevCard').onclick = function(){ if(idx > 0) showDetail(idx - 1); };
 	el('nextCard').onclick = function(){ if(idx < results.length - 1) showDetail(idx + 1); };
@@ -414,11 +433,11 @@ function showDetail(idx, card){
 	};
 	openSheet('detailSheet');
 }
-function altArtBlock(arts){
+function altArtBlock(arts, cur){
 	if(arts.length <= 1) return '';
 	return '<div class="altart"><button class="btn" id="altArtBtn">🖼 看所有版本（' + arts.length + ' 張）</button>' +
 		'<div class="altart-grid" id="altArtGrid" hidden>' + arts.map(function(a, k){
-			return '<button class="altart-item' + (k == 0 ? ' on' : '') + '" data-k="' + k + '"><img loading="lazy" src="' + esc(a.src) + '" alt=""><span>' + esc(a.label) + '</span></button>';
+			return '<button class="altart-item' + ((cur ? a.key == cur : k == 0) ? ' on' : '') + '" data-k="' + k + '"><img loading="lazy" src="' + esc(a.src) + '" alt=""><span>' + esc(a.label) + '</span></button>';
 		}).join('') + '</div></div>';
 }
 function wireAltArt(c, arts){
