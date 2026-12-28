@@ -52,6 +52,9 @@ node tools/build_card_info.js
 - `js/function.js`：`index.html` 專用；`search/app.js`：搜尋頁專用
 
 ## Release note
+20261228 v2.03
+1. search/：新增 JP／TW 語言切換，效果文字依目前語言顯示（TW 顯示台灣實體卡中文效果，沒有時顯示日文）
+
 20261228 v2.02
 1. 禁限卡外框統一樣式（禁止＝紅色實線、制限＝橘色虛線、牌組中不符合構築規則＝紫色虛線）；search/ 外框樣式統一
 

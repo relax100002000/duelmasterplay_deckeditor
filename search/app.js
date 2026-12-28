@@ -3,6 +3,8 @@
 'use strict';
 (function(){
 var THEME_KEY = 'dmpssearch_theme', PAGE_SIZE = 30, CMT = COMMENT_SUFFIX;
+var LANG_KEY = 'dmpssearch_lang';
+function lang(){ return localStorage.getItem(LANG_KEY) == 'TW' ? 'TW' : 'JP'; }
 var results = [], shown = 0, currentIdx = -1;
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -388,8 +390,8 @@ function infoTable(c){
 	r('パワー', esc(c[POWER]));
 	var notes = [capLabel(c), illegalReason(c, deck.fmt)].filter(Boolean);
 	if(notes.length) rows.push('<tr class="ban"><th>限制</th><td>' + esc(notes.join(' / ')) + '</td></tr>');
-	if(c[TEXT]) rows.push('<tr><td colspan="2">' + formatText(c[TEXT]) + '</td></tr>');
-	if(twOf(c)) rows.push('<tr><td colspan="2">' + twHtml(c) + '</td></tr>');
+	if(lang() == 'TW' && twOf(c)) rows.push('<tr><td colspan="2">' + twHtml(c) + '</td></tr>');
+	else if(c[TEXT]) rows.push('<tr><td colspan="2">' + formatText(c[TEXT]) + '</td></tr>');
 	if(c[REL]) r('背面・關聯', relThumbs(c));
 	r('關聯卡', spellCards(c).map(function(x){ return '<button class="btn" data-goto="' + esc(x[ID]) + '">' + esc(x[NAME]) + ' ›</button>'; }).join(' '));
 	return '<table class="info">' + rows.join('') + '</table>';
@@ -738,6 +740,13 @@ var deferredPrompt = null;
 if('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js'); });
 window.__dmps = {state: state, compute: compute, run: run, parseQuery: parseQuery, deck: deck, deckAdd: deckAdd, deckRemove: deckRemove, deckCode: deckCode, loadCode: loadCode, saveAs: saveAs, readNames: readNames, showDetail: showDetail};
 lastCtx = ctxKey(); fromURL(); el('q').value = state.q; el('searchbox').classList.toggle('has', !!state.q);
+/* ===== 語言 (JP／TW)：效果文字（與卡名）依目前語言顯示，沒有中文時顯示日文 ===== */
+function applyLang(){ document.querySelectorAll('#langSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.lang == lang()); }); }
+document.querySelectorAll('#langSeg button').forEach(function(b){ b.addEventListener('click', function(){
+	localStorage.setItem(LANG_KEY, b.dataset.lang); applyLang(); run(true);
+	if(el('detailSheet').classList.contains('open') && currentIdx >= 0) showDetail(currentIdx);
+}); });
+applyLang();
 applyTheme(); run();
 })();
 
