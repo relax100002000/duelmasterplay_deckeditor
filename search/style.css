@@ -158,8 +158,8 @@ body.dockOpen{padding-bottom:72vh}
 /* 手機：牌組列展開時縮小高度，避免擋住卡片庫 */
 @media (max-width:700px),(max-height:520px){#dockPanel{max-height:36vh}body.dockOpen{padding-bottom:calc(36vh + 56px)}}
 /* 禁止卡=紅實線框、英雄不能用=橘虛線框 */
-.card .imgwrap.banned,.dcard.banned{outline:2px solid #e53935;outline-offset:-2px}
-.card .imgwrap.restricted,.dcard.restricted{outline:2px dashed #fb8c00;outline-offset:-2px}
+.card .imgwrap.banned,.dcard.banned{outline:3px solid #e53935;outline-offset:-3px}
+.card .imgwrap.restricted,.dcard.restricted{outline:3px dashed #fb8c00;outline-offset:-3px}
 .dcard.illegal{outline:2px dashed #ab47bc;outline-offset:-2px}
 .dcard.illegal img{opacity:.6}
 .dwarn{color:#d9482b;font-size:12px;margin-top:4px}
