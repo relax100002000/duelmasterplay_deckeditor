@@ -52,6 +52,9 @@ node tools/build_card_info.js
 - `js/function.js`：`index.html` 專用；`search/app.js`：搜尋頁專用
 
 ## Release note
+20261228 v2.04
+1. search/：黑暗模式下卡片資料表內的按鈕（如「列出專用卡」「關聯卡」）看不到字，改為淺色底深色字
+
 20261228 v2.03
 1. search/：新增 JP／TW 語言切換，效果文字依目前語言顯示（TW 顯示台灣實體卡中文效果，沒有時顯示日文）
 
