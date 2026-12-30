@@ -52,6 +52,9 @@ node tools/build_card_info.js
 - `js/function.js`：`index.html` 專用；`search/app.js`：搜尋頁專用
 
 ## Release note
+20261230 v2.05
+1. search/：卡圖依捲動位置優先讀取（進入畫面才讀，快速捲過還沒讀完的卡圖會取消，讓頻寬留給目前看得到的卡）
+
 20261228 v2.04
 1. search/：黑暗模式下卡片資料表內的按鈕（如「列出專用卡」「關聯卡」）看不到字，改為淺色底深色字
 
