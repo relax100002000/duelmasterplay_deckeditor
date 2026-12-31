@@ -52,6 +52,9 @@ node tools/build_card_info.js
 - `js/function.js`：`index.html` 專用；`search/app.js`：搜尋頁專用
 
 ## Release note
+20261231 v2.06
+1. search/：牌組面板新增「刪除」按鈕，可刪除已儲存的牌組（與 deckeditor 主頁共用）
+
 20261230 v2.05
 1. search/：卡圖依捲動位置優先讀取（進入畫面才讀，快速捲過還沒讀完的卡圖會取消，讓頻寬留給目前看得到的卡）
 
